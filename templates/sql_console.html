@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}SQL Console{% endblock %}
+{% block content %}
+<section class="sql-layout">
+    <article class="panel"><div class="panel-head"><h2>Editor</h2><span id="executionTime">Idle</span></div><textarea id="sqlEditor" spellcheck="false">SELECT * FROM customers LIMIT 25</textarea><pre class="highlight" id="sqlHighlight"></pre><div class="actions"><button class="button primary" id="runSql" type="button">Run</button><button class="button" id="clearSql" type="button">Clear</button></div></article>
+    <article class="panel"><div class="panel-head"><h2>History</h2></div><ul class="history-list" id="queryHistory"></ul></article>
+</section>
+<section class="panel"><div class="panel-head"><h2>Results</h2><span id="affectedRows"></span></div><div class="data-table-wrap"><table class="data-table" id="sqlResults"></table></div><pre class="error-box" id="sqlError"></pre></section>
+{% endblock %}

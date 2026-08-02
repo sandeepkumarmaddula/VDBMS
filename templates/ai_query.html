@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}AI Query Assistant{% endblock %}
+{% block content %}
+<section class="assistant-layout">
+    <article class="panel ai-panel"><div class="panel-head"><h2>Ask in natural language</h2><span id="aiSource">Ready</span></div><textarea id="aiPrompt" placeholder="Show all customers from Hyderabad."></textarea><button class="button primary" id="generateSql" type="button">Generate SQL</button></article>
+    <article class="panel workflow-panel"><div class="workflow" id="workflow"><span>User Prompt</span><span>AI Generates SQL</span><span>Review SQL</span><span>Execute</span><span>Results</span></div></article>
+</section>
+<section class="panel"><div class="panel-head"><h2>Generated SQL</h2><span id="aiWarning"></span></div><textarea id="generatedSql" spellcheck="false"></textarea><div class="actions"><button class="button primary" id="runGeneratedSql" type="button">Execute</button></div><div class="data-table-wrap"><table class="data-table" id="aiResults"></table></div></section>
+{% endblock %}

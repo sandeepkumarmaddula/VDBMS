@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Operation Flow{% endblock %}
+{% block content %}
+<section class="panel operation-flow-page">
+    <div class="panel-head">
+        <div>
+            <h2>Live Operation Flow</h2>
+            <p class="muted">Perform insert, update, or delete in Tables, then return here to replay the full data path.</p>
+        </div>
+        <div class="actions compact-actions">
+            <button class="button primary" id="replayOperationFlow" type="button">Replay Flow</button>
+            <a class="button" href="{{ url_for('main.tables') }}">Go To Tables</a>
+        </div>
+    </div>
+    <div class="operation-flow-status">
+        <span id="operationFlowTitle">No operation yet</span>
+        <span id="operationFlowState">Idle</span>
+    </div>
+    <div class="big-operation-flow" id="bigOperationFlow">
+        <article class="empty-state">
+            <h2>No operation recorded</h2>
+            <p>Insert, update, or delete data from a table. The backend will return a real operation trace, and this page will show it step by step.</p>
+        </article>
+    </div>
+</section>
+{% endblock %}

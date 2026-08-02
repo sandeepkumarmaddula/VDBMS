@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="grid stats-grid">
+{% if summary %}
+    <article class="stat-card"><span>Databases</span><strong data-count="{{ summary.database_count }}">0</strong></article>
+    <article class="stat-card"><span>Tables</span><strong data-count="{{ summary.table_count }}">0</strong></article>
+    <article class="stat-card"><span>Total Records</span><strong data-count="{{ summary.record_count }}">0</strong></article>
+    <article class="stat-card"><span>Relationships</span><strong data-count="{{ summary.relationship_count }}">0</strong></article>
+    <article class="stat-card"><span>Triggers</span><strong data-count="{{ summary.trigger_count }}">0</strong></article>
+    <article class="stat-card"><span>Procedures</span><strong data-count="{{ summary.procedure_count }}">0</strong></article>
+{% else %}
+    <article class="empty-state"><h2>Connect your MySQL server</h2><p>{{ connection_error or 'Open Settings and enter your MySQL details.' }}</p><a class="button primary" href="{{ url_for('main.settings') }}">Open Settings</a></article>
+{% endif %}
+</section>
+{% if summary %}
+<section class="two-column">
+    <article class="panel"><div class="panel-head"><h2>Recent Activity</h2><span>Live session</span></div><ol class="activity-list"><li>Schema loaded for {{ database }}</li><li>{{ summary.table_count }} tables inspected</li><li>{{ summary.relationship_count }} relationships detected</li></ol></article>
+    <article class="panel"><div class="panel-head"><h2>AI Assistant</h2><span class="status-ready">Ready</span></div><p class="muted">Natural-language SQL generation is available with destructive-query confirmation.</p><a class="button" href="{{ url_for('main.ai_query') }}">Ask AI</a></article>
+</section>
+{% endif %}
+{% endblock %}

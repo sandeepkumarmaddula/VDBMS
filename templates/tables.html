@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Tables{% endblock %}
+{% block content %}
+<section class="workspace" data-table-page data-current-table="{{ current_table or '' }}">
+    <aside class="table-list">
+        <div class="panel-head"><h2>Tables</h2></div>
+        {% for table in tables %}
+        <a class="{{ 'active' if table == current_table }}" href="{{ url_for('main.tables', table_name=table) }}">{{ table }}</a>
+        {% else %}
+        <p class="muted">No tables available.</p>
+        {% endfor %}
+    </aside>
+    <section class="table-stage">
+    {% if current_table %}
+        <div class="table-detail-grid">
+            <div class="table-main">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h2>{{ current_table }}</h2>
+                        <div class="actions compact-actions">
+                            <button class="button primary" id="openInsertModal" type="button">Insert</button>
+                            <button class="button" id="openUpdateModal" type="button">Update Selected</button>
+                            <button class="button danger" id="deleteSelectedButton" type="button">Delete Selected</button>
+                        </div>
+                    </div>
+                    <div class="schema-strip" id="schemaStrip"></div>
+                </div>
+                <div class="panel workflow-panel table-workflow-panel">
+                    <div class="panel-head"><h2>Data Workflow</h2><span id="workflowStatus">Ready</span></div>
+                    <div class="workflow table-workflow" id="tableWorkflow">
+                        <span>User Action</span>
+                        <span>Validate Input</span>
+                        <span>Apply MySQL Change</span>
+                        <span>Check Foreign Keys</span>
+                        <span>Refresh Related Tables</span>
+                        <span>Success Notification</span>
+                    </div>
+                </div>
+                <div class="table-tools">
+                    <input id="tableSearch" type="search" placeholder="Search rows">
+                    <span id="selectionLabel">0 selected</span>
+                    <button class="button" id="prevPage" type="button">Prev</button>
+                    <span id="pageLabel">Page 1</span>
+                    <button class="button" id="nextPage" type="button">Next</button>
+                </div>
+                <div class="data-table-wrap"><table class="data-table" id="recordsTable"></table></div>
+            </div>
+            <aside class="logic-sidebar">
+                <article class="panel">
+                    <div class="panel-head"><h2>Triggers</h2><span id="triggerCount">0</span></div>
+                    <div class="logic-list" id="triggerList"></div>
+                </article>
+                <article class="panel">
+                    <div class="panel-head"><h2>Procedures</h2><span id="procedureCount">0</span></div>
+                    <div class="logic-list" id="procedureList"></div>
+                </article>
+                <article class="panel">
+                    <div class="panel-head"><h2>Table Data Flow</h2><span>FK map</span></div>
+                    <div class="flow-list" id="tableFlowList"></div>
+                </article>
+            </aside>
+        </div>
+    {% else %}
+        <article class="empty-state"><h2>No table selected</h2><p>{{ connection_error or 'Connect a database and choose a table.' }}</p></article>
+    {% endif %}
+    </section>
+</section>
+<dialog class="modal" id="insertModal">
+    <form method="dialog">
+        <div class="modal-head"><h2>Insert Row</h2><button type="button" class="icon-button" data-close-modal>x</button></div>
+        <div id="insertFields" class="form-grid"></div>
+        <menu><button class="button" type="button" data-close-modal>Cancel</button><button class="button primary" id="insertSubmit" type="button">Insert</button></menu>
+    </form>
+</dialog>
+<dialog class="modal" id="updateModal">
+    <form method="dialog">
+        <div class="modal-head"><h2>Update Selected Row</h2><button type="button" class="icon-button" data-close-modal>x</button></div>
+        <p class="muted" id="updateHint">Select one row, edit values below, then save.</p>
+        <div id="updateFields" class="form-grid"></div>
+        <menu><button class="button" type="button" data-close-modal>Cancel</button><button class="button primary" id="updateSubmit" type="button">Save Update</button></menu>
+    </form>
+</dialog>
+{% endblock %}

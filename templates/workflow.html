@@ -1,0 +1,1100 @@
+{% extends "base.html" %}
+{% block title %}Workflow Visualizer{% endblock %}
+{% block content %}
+
+<style>
+.workflow-layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.workflow-sidebar {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+}
+
+.workflow-controls {
+    display: grid;
+    gap: 14px;
+}
+
+.operation-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.operation-buttons .button {
+    font-size: 0.85rem;
+    padding: 8px 6px;
+    justify-content: center;
+}
+
+.op-btn.active {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 3px var(--accent);
+}
+
+#opConfig {
+    display: grid;
+    gap: 10px;
+}
+
+#opFields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-height: 250px;
+    overflow-y: auto;
+    padding: 4px 0;
+}
+
+#opFields label {
+    font-size: 0.8rem;
+    display: grid;
+    gap: 2px;
+}
+
+#opFields input {
+    padding: 6px 8px;
+    font-size: 0.85rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+}
+
+#opFields input:focus {
+    border-color: var(--accent);
+    outline: none;
+}
+
+#opFields input.required {
+    border-color: var(--danger);
+}
+
+.steps-list {
+    display: grid;
+    gap: 6px;
+    max-height: 350px;
+    overflow-y: auto;
+}
+
+.step-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    transition: all 0.3s ease;
+    border-left: 3px solid var(--line);
+}
+
+.step-item.active {
+    border-left-color: var(--accent-2);
+    background: rgba(15, 159, 123, 0.08);
+    animation: stepPulse 1s ease-in-out infinite;
+}
+
+.step-item.completed {
+    border-left-color: var(--accent-2);
+    opacity: 0.7;
+}
+
+.step-item.error {
+    border-left-color: var(--danger);
+    background: rgba(220, 38, 38, 0.08);
+}
+
+.step-number {
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--surface);
+    font-weight: 700;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+}
+
+.step-item.active .step-number {
+    background: var(--accent-2);
+    color: white;
+}
+
+.step-item.error .step-number {
+    background: var(--danger);
+    color: white;
+}
+
+.step-label {
+    flex: 1;
+    font-size: 0.9rem;
+}
+
+.step-status {
+    font-size: 1.1rem;
+}
+
+@keyframes stepPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.01); }
+}
+
+.mermaid-wrapper {
+    min-height: 400px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    transition: transform 0.3s ease;
+}
+
+.mermaid-wrapper svg {
+    max-width: 100%;
+    height: auto;
+}
+
+.diagram-controls {
+    display: flex;
+    gap: 6px;
+}
+
+.diagram-controls .button {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    min-height: 30px;
+}
+
+.diagram-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 12px 0 0 0;
+    border-top: 1px solid var(--line);
+    margin-top: 12px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+}
+
+.operation-details {
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.operation-details pre {
+    background: var(--surface-2);
+    padding: 12px;
+    border-radius: var(--radius);
+    font-size: 0.85rem;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    margin: 0;
+}
+
+.detail-item {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9rem;
+}
+
+.detail-item .label {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.detail-item .value {
+    font-family: monospace;
+    word-break: break-all;
+}
+
+.workflow-status-badge {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.workflow-status-badge.ready {
+    background: var(--surface-2);
+    color: var(--muted);
+}
+
+.workflow-status-badge.running {
+    background: var(--accent-2);
+    color: white;
+    animation: pulse 1.5s infinite;
+}
+
+.workflow-status-badge.done {
+    background: var(--accent);
+    color: white;
+}
+
+.workflow-status-badge.error {
+    background: var(--danger);
+    color: white;
+}
+
+.execution-time {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+#mermaidDiagram {
+    min-height: 300px;
+}
+
+#mermaidDiagram svg {
+    max-width: 100%;
+}
+
+.diagram-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    color: var(--muted);
+    font-size: 1.1rem;
+}
+
+.diagram-loading .spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 12px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1024px) {
+    .workflow-layout {
+        grid-template-columns: 1fr;
+    }
+    .workflow-sidebar {
+        order: 2;
+    }
+    .workflow-diagram-panel {
+        order: 1;
+    }
+}
+
+@media (max-width: 600px) {
+    #opFields {
+        grid-template-columns: 1fr;
+    }
+    .operation-buttons {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<section class="workflow-layout">
+    <!-- Left Panel - Workflow Control -->
+    <aside class="workflow-sidebar">
+        <article class="panel">
+            <div class="panel-head">
+                <h2>⚡ Operation Workflow</h2>
+                <span id="workflowStatus" class="workflow-status-badge ready">Ready</span>
+            </div>
+            
+            <div class="workflow-controls">
+                <div class="operation-selector">
+                    <h3 style="margin:0 0 8px 0;font-size:0.9rem;">Select Operation</h3>
+                    <div class="operation-buttons">
+                        <button class="button primary op-btn active" data-op="insert" id="opInsert">
+                            ➕ Insert
+                        </button>
+                        <button class="button op-btn" data-op="update" id="opUpdate">
+                            ✏️ Update
+                        </button>
+                        <button class="button danger op-btn" data-op="delete" id="opDelete">
+                            🗑️ Delete
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="operation-config">
+                    <h3 style="margin:0 0 8px 0;font-size:0.9rem;">Configuration</h3>
+                    <div id="opConfig">
+                        <label style="display:grid;gap:4px;">Table
+                            <select id="opTable" style="width:100%;padding:8px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--surface);color:var(--text);">
+                                <option value="">Select a table...</option>
+                            </select>
+                        </label>
+                        <div id="opFields" class="form-grid"></div>
+                    </div>
+                </div>
+                
+                <button class="button primary" id="executeWorkflow" style="width:100%;margin-top:4px;">
+                    ▶️ Execute Workflow
+                </button>
+                
+                <button class="button" id="resetWorkflow" style="width:100%;margin-top:4px;">
+                    🔄 Reset
+                </button>
+            </div>
+        </article>
+        
+        <!-- Step-by-step Timeline -->
+        <article class="panel workflow-timeline">
+            <div class="panel-head">
+                <h2>📋 Execution Steps</h2>
+                <span class="execution-time" id="executionTime"></span>
+            </div>
+            <div class="steps-list" id="stepsList">
+                <div class="step-item completed">
+                    <span class="step-number">1</span>
+                    <span class="step-label">Ready</span>
+                    <span class="step-status">⏳</span>
+                </div>
+            </div>
+        </article>
+    </aside>
+    
+    <!-- Right Panel - Mermaid Diagram -->
+    <section class="workflow-diagram-panel">
+        <article class="panel diagram-container">
+            <div class="panel-head">
+                <h2>📊 Data Flow Diagram</h2>
+                <div class="diagram-controls">
+                    <button class="button" id="zoomDiagramIn" title="Zoom In">🔍+</button>
+                    <button class="button" id="zoomDiagramOut" title="Zoom Out">🔍−</button>
+                    <button class="button" id="downloadDiagram" title="Download as SVG">💾</button>
+                </div>
+            </div>
+            <div class="mermaid-wrapper" id="mermaidWrapper">
+                <div id="mermaidDiagram">
+                    <div class="diagram-loading">
+                        <div class="spinner"></div>
+                        Loading diagram...
+                    </div>
+                </div>
+            </div>
+            <div class="diagram-legend">
+                <span class="legend-item"><span class="legend-color" style="background:#10b981;"></span> Success</span>
+                <span class="legend-item"><span class="legend-color" style="background:#f59e0b;"></span> In Progress</span>
+                <span class="legend-item"><span class="legend-color" style="background:#ef4444;"></span> Error</span>
+                <span class="legend-item"><span class="legend-color" style="background:#6366f1;"></span> Database Operation</span>
+            </div>
+        </article>
+        
+        <!-- Operation Details -->
+        <article class="panel operation-details">
+            <div class="panel-head"><h2>📝 Operation Details</h2></div>
+            <div id="operationDetails">
+                <p class="muted">Select an operation and execute it to see the step-by-step details here.</p>
+            </div>
+        </article>
+    </section>
+</section>
+
+<!-- Modal for confirmation -->
+<dialog class="modal" id="confirmModal">
+    <form method="dialog">
+        <div class="modal-head">
+            <h2>⚠️ Confirm Operation</h2>
+            <button type="button" class="icon-button" data-close-modal>✕</button>
+        </div>
+        <div id="confirmMessage" style="padding:12px 0;"></div>
+        <menu style="display:flex;gap:8px;justify-content:flex-end;padding:0;margin:8px 0 0 0;">
+            <button class="button" type="button" data-close-modal>Cancel</button>
+            <button class="button danger" id="confirmExecute" type="button">Execute</button>
+        </menu>
+    </form>
+</dialog>
+
+<script>
+// Wait for DOM and Mermaid to be ready
+document.addEventListener('DOMContentLoaded', function() {
+    // Configuration
+    let activeOperation = 'insert';
+    let selectedTable = '';
+    let tables = [];
+    let currentStep = -1;
+    let diagramZoom = 1;
+    let isExecuting = false;
+    let startTime = null;
+
+    // Helper: Show toast
+    function showToast(message, type = 'success') {
+        if (typeof toast === 'function') {
+            toast(message, type);
+        } else {
+            console.log(`[${type}] ${message}`);
+            // Fallback: show in status bar
+            const statusEl = document.getElementById('workflowStatus');
+            if (statusEl) {
+                statusEl.textContent = message;
+                statusEl.className = `workflow-status-badge ${type === 'error' ? 'error' : type === 'success' ? 'done' : 'ready'}`;
+            }
+        }
+    }
+
+    // Helper: API call
+    async function callApi(path, options = {}) {
+        if (typeof api === 'function') {
+            return api(path, options);
+        } else {
+            const response = await fetch(path, {
+                headers: { "Content-Type": "application/json" },
+                ...options
+            });
+            const data = await response.json();
+            if (!data.ok) throw new Error(data.error || 'Request failed');
+            return data;
+        }
+    }
+
+    // Render Mermaid diagram immediately
+    async function renderMermaid(diagram) {
+        const element = document.getElementById('mermaidDiagram');
+        try {
+            // Check if mermaid is available
+            if (typeof mermaid === 'undefined') {
+                // Load mermaid dynamically
+                await loadMermaid();
+            }
+            
+            // Initialize mermaid if not already
+            if (!mermaid.initialized) {
+                const isDark = document.documentElement.dataset.theme === 'dark';
+                mermaid.initialize({
+                    theme: isDark ? 'dark' : 'default',
+                    themeVariables: {
+                        primaryColor: '#2563eb',
+                        primaryTextColor: '#fff',
+                        primaryBorderColor: '#2563eb',
+                        lineColor: '#68758b',
+                        secondaryColor: isDark ? '#182235' : '#f5f7fb',
+                        tertiaryColor: isDark ? '#233149' : '#edf2f7',
+                        fontFamily: 'Inter, sans-serif'
+                    },
+                    flowchart: {
+                        useMaxWidth: true,
+                        htmlLabels: true,
+                        curve: 'basis'
+                    }
+                });
+                mermaid.initialized = true;
+            }
+
+            // Render the diagram
+            const { svg } = await mermaid.render('mermaidDiagram-' + Date.now(), diagram);
+            element.innerHTML = svg;
+            
+            // Apply zoom
+            const wrapper = document.getElementById('mermaidWrapper');
+            if (wrapper) {
+                wrapper.style.transform = `scale(${diagramZoom})`;
+                wrapper.style.transformOrigin = 'top left';
+            }
+        } catch (e) {
+            console.error('Mermaid render error:', e);
+            element.innerHTML = `<pre style="color:var(--danger);padding:12px;background:var(--surface-2);border-radius:8px;overflow:auto;">Error rendering diagram: ${e.message}</pre>`;
+        }
+    }
+
+    // Load Mermaid dynamically if not available
+    function loadMermaid() {
+        return new Promise((resolve, reject) => {
+            if (typeof mermaid !== 'undefined') {
+                resolve();
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js';
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error('Failed to load Mermaid'));
+            document.head.appendChild(script);
+        });
+    }
+
+    // Generate Mermaid diagram
+    function generateMermaidDiagram(operation, tableName, stepIndex) {
+        const table = tableName || selectedTable || 'Unknown';
+        const op = operation || activeOperation;
+        
+        let diagram = 'graph TD\n';
+        diagram += '    classDef default fill:#f5f7fb,stroke:#68758b,stroke-width:2px;\n';
+        diagram += '    classDef success fill:#10b981,stroke:#059669,color:#fff;\n';
+        diagram += '    classDef error fill:#ef4444,stroke:#dc2626,color:#fff;\n';
+        diagram += '    classDef inprogress fill:#f59e0b,stroke:#d97706,color:#fff;\n';
+        diagram += '    classDef dbop fill:#6366f1,stroke:#4f46e5,color:#fff;\n';
+        diagram += '\n';
+        
+        // Start node
+        diagram += `    Start[🚀 Start] --> Validate[✅ Validate Input]\n`;
+        diagram += `    Validate --> |Valid| CheckFK[🔗 Check Foreign Keys]\n`;
+        diagram += `    CheckFK --> |OK| Execute[⚡ Execute SQL]\n`;
+        
+        if (op === 'insert') {
+            diagram += `    Execute --> |INSERT| UpdateIndex[📊 Update Indexes]\n`;
+            diagram += `    UpdateIndex --> Trigger[⚡ Fire Triggers]\n`;
+            diagram += `    Trigger --> UpdateFK[🔄 Update Related Tables]\n`;
+            diagram += `    UpdateFK --> Commit[💾 Commit Transaction]\n`;
+            diagram += `    Commit --> Success[✅ Insert Success]\n`;
+        } else if (op === 'update') {
+            diagram += `    Execute --> |UPDATE| Lock[🔒 Row Lock]\n`;
+            diagram += `    Lock --> UpdateIndex[📊 Update Indexes]\n`;
+            diagram += `    UpdateIndex --> Trigger[⚡ Fire Triggers]\n`;
+            diagram += `    Trigger --> UpdateFK[🔄 Cascade Updates]\n`;
+            diagram += `    UpdateFK --> Commit[💾 Commit Transaction]\n`;
+            diagram += `    Commit --> Success[✅ Update Success]\n`;
+        } else if (op === 'delete') {
+            diagram += `    Execute --> |DELETE| CheckChild[🔍 Check Child Records]\n`;
+            diagram += `    CheckChild --> |No Children| Lock[🔒 Row Lock]\n`;
+            diagram += `    Lock --> Trigger[⚡ Fire Triggers]\n`;
+            diagram += `    Trigger --> Cascade[🔄 Cascade Deletes]\n`;
+            diagram += `    Cascade --> Commit[💾 Commit Transaction]\n`;
+            diagram += `    Commit --> Success[✅ Delete Success]\n`;
+        }
+        
+        diagram += `    Success --> End[🏁 End]\n`;
+        diagram += `    Start --> |Table: ${table}| Validate\n`;
+        
+        // Add error paths
+        diagram += `    CheckFK --> |FK Violation| Error1[❌ Foreign Key Error]\n`;
+        diagram += `    Error1 --> End\n`;
+        diagram += `    Execute --> |SQL Error| Error2[❌ SQL Error]\n`;
+        diagram += `    Error2 --> End\n`;
+        
+        // Add status classes based on step index
+        const stepMap = ['Validate', 'CheckFK', 'Execute', 'UpdateIndex', 'Trigger', 'UpdateFK', 'Commit'];
+        if (op === 'update') {
+            stepMap[2] = 'Lock';
+            stepMap[3] = 'Execute';
+            stepMap[4] = 'UpdateIndex';
+            stepMap[5] = 'Trigger';
+            stepMap[6] = 'UpdateFK';
+        } else if (op === 'delete') {
+            stepMap[2] = 'CheckChild';
+            stepMap[3] = 'Lock';
+            stepMap[4] = 'Trigger';
+            stepMap[5] = 'Cascade';
+            stepMap[6] = 'Commit';
+        }
+        
+        if (stepIndex !== undefined && stepIndex >= 0 && stepIndex < stepMap.length) {
+            const currentStepNode = stepMap[stepIndex];
+            if (currentStepNode) {
+                diagram += `\n    class ${currentStepNode} inprogress;\n`;
+                for (let i = 0; i < stepIndex && i < stepMap.length; i++) {
+                    const doneNode = stepMap[i];
+                    if (doneNode) {
+                        diagram += `    class ${doneNode} success;\n`;
+                    }
+                }
+            }
+        }
+        
+        diagram += '    class Success,Commit success;\n';
+        diagram += '    class Error1,Error2 error;\n';
+        diagram += '    class Execute,UpdateIndex,Trigger,UpdateFK,Cascade,Lock,CheckChild dbop;\n';
+        diagram += '    class Start,End default;\n';
+        
+        return diagram;
+    }
+
+    function getStepsForOperation(op) {
+        const steps = {
+            insert: [
+                'Validating input data',
+                'Checking foreign key constraints',
+                'Executing INSERT statement',
+                'Updating indexes',
+                'Firing AFTER INSERT triggers',
+                'Updating related tables',
+                'Committing transaction',
+                '✅ Insert completed'
+            ],
+            update: [
+                'Validating input data',
+                'Checking foreign key constraints',
+                'Locking target row',
+                'Executing UPDATE statement',
+                'Updating indexes',
+                'Firing AFTER UPDATE triggers',
+                'Cascading updates to related tables',
+                'Committing transaction',
+                '✅ Update completed'
+            ],
+            delete: [
+                'Validating input data',
+                'Checking for child records',
+                'Locking target row',
+                'Executing DELETE statement',
+                'Firing AFTER DELETE triggers',
+                'Cascading deletes to related tables',
+                'Committing transaction',
+                '✅ Delete completed'
+            ]
+        };
+        return steps[op] || steps.insert;
+    }
+
+    // Fetch tables
+    async function loadTables() {
+        try {
+            const data = await callApi('/api/tables');
+            tables = data.tables || [];
+            const select = document.getElementById('opTable');
+            select.innerHTML = '<option value="">Select a table...</option>';
+            tables.forEach(table => {
+                select.innerHTML += `<option value="${table}">${table}</option>`;
+            });
+            if (tables.length > 0) {
+                select.value = tables[0];
+                selectedTable = tables[0];
+                loadTableSchema(selectedTable);
+                // Show initial diagram
+                const diagram = generateMermaidDiagram(activeOperation, selectedTable);
+                renderMermaid(diagram);
+            }
+        } catch (e) {
+            showToast('Failed to load tables: ' + e.message, 'error');
+        }
+    }
+
+    // Load table schema
+    async function loadTableSchema(tableName) {
+        if (!tableName) return;
+        try {
+            const data = await callApi(`/api/tables/${tableName}/schema`);
+            const columns = data.columns || [];
+            const fieldsContainer = document.getElementById('opFields');
+            const pks = columns.filter(c => c.COLUMN_KEY === 'PRI');
+            const nonPks = columns.filter(c => c.COLUMN_KEY !== 'PRI');
+            
+            let html = '';
+            if (activeOperation === 'insert') {
+                nonPks.slice(0, 6).forEach(col => {
+                    html += `<label>${col.COLUMN_NAME}
+                        <input type="text" name="${col.COLUMN_NAME}" placeholder="${col.COLUMN_TYPE}">
+                    </label>`;
+                });
+                if (nonPks.length === 0) {
+                    html = '<p class="muted" style="grid-column:1/-1;">No editable fields available.</p>';
+                }
+            } else if (activeOperation === 'update') {
+                pks.forEach(col => {
+                    html += `<label style="color:var(--accent);">${col.COLUMN_NAME} ⭐
+                        <input type="text" name="${col.COLUMN_NAME}" placeholder="PK value" class="required">
+                    </label>`;
+                });
+                nonPks.slice(0, 5).forEach(col => {
+                    html += `<label>${col.COLUMN_NAME}
+                        <input type="text" name="${col.COLUMN_NAME}" placeholder="New value">
+                    </label>`;
+                });
+                if (pks.length === 0) {
+                    html = '<p class="muted" style="grid-column:1/-1;">No primary key found for update.</p>';
+                }
+            } else if (activeOperation === 'delete') {
+                pks.forEach(col => {
+                    html += `<label style="color:var(--danger);">${col.COLUMN_NAME} ⭐
+                        <input type="text" name="${col.COLUMN_NAME}" placeholder="PK value" class="required">
+                    </label>`;
+                });
+                if (pks.length === 0) {
+                    html = '<p class="muted" style="grid-column:1/-1;">No primary key found for delete.</p>';
+                }
+            }
+            fieldsContainer.innerHTML = html;
+        } catch (e) {
+            showToast('Failed to load schema: ' + e.message, 'error');
+        }
+    }
+
+    // Execute workflow step
+    async function executeWorkflowStep(stepIndex, totalSteps, operation, tableName, data) {
+        const stepsList = document.getElementById('stepsList');
+        const stepItems = stepsList.querySelectorAll('.step-item');
+        
+        // Update step UI
+        stepItems.forEach((item, idx) => {
+            item.classList.remove('active', 'completed', 'error');
+            if (idx < stepIndex) {
+                item.classList.add('completed');
+                item.querySelector('.step-status').textContent = '✅';
+            } else if (idx === stepIndex) {
+                item.classList.add('active');
+                item.querySelector('.step-status').textContent = '⏳';
+            } else {
+                item.querySelector('.step-status').textContent = '⏱️';
+            }
+        });
+        
+        // Update status
+        const statusEl = document.getElementById('workflowStatus');
+        const stepLabels = getStepsForOperation(operation);
+        statusEl.textContent = stepLabels[stepIndex] || 'Processing...';
+        statusEl.className = 'workflow-status-badge running';
+        
+        // Update diagram
+        const diagram = generateMermaidDiagram(operation, tableName, stepIndex);
+        await renderMermaid(diagram);
+        
+        // Execute actual operation at key steps
+        if (stepIndex === 2 && operation === 'insert') {
+            try {
+                const result = await callApi('/api/tables/' + tableName + '/records', {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                if (result.ok) {
+                    showToast('✅ Row inserted successfully!', 'success');
+                    updateStepStatus(stepIndex, true);
+                }
+            } catch (e) {
+                showToast('Insert failed: ' + e.message, 'error');
+                updateStepStatus(stepIndex, false);
+                return false;
+            }
+        } else if (stepIndex === 3 && operation === 'update') {
+            try {
+                const pkFields = Object.keys(data).filter(k => k.includes('id') || k === 'id');
+                const pk = pkFields.length > 0 ? data[pkFields[0]] : null;
+                const updateData = Object.fromEntries(
+                    Object.entries(data).filter(([k, v]) => v && !k.includes('id'))
+                );
+                if (pk && Object.keys(updateData).length > 0) {
+                    for (const [col, val] of Object.entries(updateData)) {
+                        await callApi('/api/tables/' + tableName + '/records/' + encodeURIComponent(pk), {
+                            method: 'PATCH',
+                            body: JSON.stringify({ column: col, value: val })
+                        });
+                    }
+                    showToast('✅ Row updated successfully!', 'success');
+                    updateStepStatus(stepIndex, true);
+                } else {
+                    showToast('No fields to update', 'warning');
+                    updateStepStatus(stepIndex, false);
+                    return false;
+                }
+            } catch (e) {
+                showToast('Update failed: ' + e.message, 'error');
+                updateStepStatus(stepIndex, false);
+                return false;
+            }
+        } else if (stepIndex === 3 && operation === 'delete') {
+            try {
+                const pkFields = Object.keys(data).filter(k => k.includes('id') || k === 'id');
+                const pk = pkFields.length > 0 ? data[pkFields[0]] : null;
+                if (pk) {
+                    await callApi('/api/tables/' + tableName + '/records/' + encodeURIComponent(pk), {
+                        method: 'DELETE'
+                    });
+                    showToast('🗑️ Row deleted successfully!', 'success');
+                    updateStepStatus(stepIndex, true);
+                } else {
+                    showToast('No primary key provided', 'error');
+                    updateStepStatus(stepIndex, false);
+                    return false;
+                }
+            } catch (e) {
+                showToast('Delete failed: ' + e.message, 'error');
+                updateStepStatus(stepIndex, false);
+                return false;
+            }
+        } else {
+            // Simulate other steps (faster now)
+            await new Promise(resolve => setTimeout(resolve, 300));
+            updateStepStatus(stepIndex, true);
+        }
+        
+        return true;
+    }
+
+    function updateStepStatus(stepIndex, success) {
+        const stepsList = document.getElementById('stepsList');
+        const stepItems = stepsList.querySelectorAll('.step-item');
+        const item = stepItems[stepIndex];
+        if (item) {
+            item.classList.remove('active');
+            if (success) {
+                item.classList.add('completed');
+                item.querySelector('.step-status').textContent = '✅';
+            } else {
+                item.classList.add('error');
+                item.querySelector('.step-status').textContent = '❌';
+            }
+        }
+    }
+
+    // Main workflow execution
+    async function executeWorkflow() {
+        if (isExecuting) {
+            showToast('Workflow already running...', 'error');
+            return;
+        }
+        
+        const tableName = document.getElementById('opTable').value;
+        if (!tableName) {
+            showToast('Please select a table.', 'error');
+            return;
+        }
+        
+        const fields = document.getElementById('opFields');
+        const inputs = fields.querySelectorAll('input');
+        const data = {};
+        let isValid = true;
+        
+        inputs.forEach(input => {
+            if (input.name) {
+                const value = input.value.trim();
+                if (input.classList.contains('required') && !value) {
+                    isValid = false;
+                    input.style.borderColor = 'var(--danger)';
+                } else {
+                    input.style.borderColor = '';
+                }
+                if (value) {
+                    data[input.name] = value;
+                }
+            }
+        });
+        
+        if (!isValid) {
+            showToast('Please fill in all required fields.', 'error');
+            return;
+        }
+        
+        if (Object.keys(data).length === 0) {
+            showToast('Please provide data for the operation.', 'error');
+            return;
+        }
+        
+        // Confirm destructive operations
+        if (activeOperation === 'delete' || activeOperation === 'update') {
+            const confirmMsg = document.getElementById('confirmMessage');
+            confirmMsg.innerHTML = `
+                <p><strong>⚠️ This operation will modify data in the database.</strong></p>
+                <p>Table: <code>${tableName}</code></p>
+                <p>Operation: <strong>${activeOperation.toUpperCase()}</strong></p>
+                <pre style="background:var(--surface-2);padding:8px;border-radius:4px;font-size:0.8rem;overflow:auto;max-height:150px;">${JSON.stringify(data, null, 2)}</pre>
+                <p style="color:var(--danger);">Are you sure you want to proceed?</p>
+            `;
+            const modal = document.getElementById('confirmModal');
+            modal.showModal();
+            
+            return new Promise((resolve) => {
+                document.getElementById('confirmExecute').onclick = async function() {
+                    modal.close();
+                    await runWorkflow(tableName, data);
+                    resolve();
+                };
+                document.querySelector('[data-close-modal]').onclick = function() {
+                    modal.close();
+                    resolve();
+                };
+            });
+        }
+        
+        await runWorkflow(tableName, data);
+    }
+
+    async function runWorkflow(tableName, data) {
+        isExecuting = true;
+        startTime = performance.now();
+        
+        // Build steps list
+        const stepsList = document.getElementById('stepsList');
+        const stepLabels = getStepsForOperation(activeOperation);
+        stepsList.innerHTML = stepLabels.map((label, idx) => `
+            <div class="step-item" data-step="${idx}">
+                <span class="step-number">${idx + 1}</span>
+                <span class="step-label">${label}</span>
+                <span class="step-status">⏱️</span>
+            </div>
+        `).join('');
+        
+        currentStep = -1;
+        const totalSteps = stepLabels.length;
+        let success = true;
+        
+        // Run steps
+        for (let i = 0; i < totalSteps; i++) {
+            const stepSuccess = await executeWorkflowStep(i, totalSteps, activeOperation, tableName, data);
+            if (!stepSuccess) {
+                success = false;
+                const statusEl = document.getElementById('workflowStatus');
+                statusEl.textContent = '❌ Failed';
+                statusEl.className = 'workflow-status-badge error';
+                break;
+            }
+        }
+        
+        if (success) {
+            const statusEl = document.getElementById('workflowStatus');
+            statusEl.textContent = '✅ Completed';
+            statusEl.className = 'workflow-status-badge done';
+            
+            const endTime = performance.now();
+            const elapsed = ((endTime - startTime) / 1000).toFixed(2);
+            document.getElementById('executionTime').textContent = `⏱️ ${elapsed}s`;
+            
+            updateOperationDetails(tableName, data);
+            showToast('🎉 Workflow completed successfully!', 'success');
+        }
+        
+        isExecuting = false;
+    }
+
+    function updateOperationDetails(tableName, data) {
+        const container = document.getElementById('operationDetails');
+        const now = new Date().toLocaleString();
+        let html = `
+            <div class="detail-item"><span class="label">Operation</span><span class="value">${activeOperation.toUpperCase()}</span></div>
+            <div class="detail-item"><span class="label">Table</span><span class="value">${tableName}</span></div>
+            <div class="detail-item"><span class="label">Timestamp</span><span class="value">${now}</span></div>
+            <div class="detail-item"><span class="label">Data</span><span class="value"><pre>${JSON.stringify(data, null, 2)}</pre></span></div>
+            <div class="detail-item"><span class="label">Status</span><span class="value" style="color:var(--accent-2);font-weight:600;">✅ Completed</span></div>
+        `;
+        container.innerHTML = html;
+    }
+
+    // Reset workflow
+    function resetWorkflow() {
+        if (isExecuting) {
+            showToast('Cannot reset while running.', 'error');
+            return;
+        }
+        
+        const stepsList = document.getElementById('stepsList');
+        stepsList.innerHTML = `
+            <div class="step-item completed">
+                <span class="step-number">1</span>
+                <span class="step-label">Ready</span>
+                <span class="step-status">⏳</span>
+            </div>
+        `;
+        currentStep = -1;
+        const statusEl = document.getElementById('workflowStatus');
+        statusEl.textContent = 'Ready';
+        statusEl.className = 'workflow-status-badge ready';
+        document.getElementById('executionTime').textContent = '';
+        document.getElementById('operationDetails').innerHTML = '<p class="muted">Select an operation and execute it to see the step-by-step details here.</p>';
+        
+        // Reset diagram
+        const diagram = generateMermaidDiagram(activeOperation, selectedTable);
+        renderMermaid(diagram);
+        
+        showToast('🔄 Workflow reset', 'success');
+    }
+
+    // Event Listeners
+    document.getElementById('opInsert').addEventListener('click', function() {
+        document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        activeOperation = 'insert';
+        if (selectedTable) loadTableSchema(selectedTable);
+        const diagram = generateMermaidDiagram('insert', selectedTable);
+        renderMermaid(diagram);
+    });
+    
+    document.getElementById('opUpdate').addEventListener('click', function() {
+        document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        activeOperation = 'update';
+        if (selectedTable) loadTableSchema(selectedTable);
+        const diagram = generateMermaidDiagram('update', selectedTable);
+        renderMermaid(diagram);
+    });
+    
+    document.getElementById('opDelete').addEventListener('click', function() {
+        document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        activeOperation = 'delete';
+        if (selectedTable) loadTableSchema(selectedTable);
+        const diagram = generateMermaidDiagram('delete', selectedTable);
+        renderMermaid(diagram);
+    });
+
+    document.getElementById('opTable').addEventListener('change', function() {
+        selectedTable = this.value;
+        if (selectedTable) {
+            loadTableSchema(selectedTable);
+            const diagram = generateMermaidDiagram(activeOperation, selectedTable);
+            renderMermaid(diagram);
+        }
+    });
+
+    document.getElementById('executeWorkflow').addEventListener('click', executeWorkflow);
+    document.getElementById('resetWorkflow').addEventListener('click', resetWorkflow);
+
+    document.getElementById('zoomDiagramIn').addEventListener('click', function() {
+        diagramZoom = Math.min(diagramZoom + 0.1, 2);
+        const wrapper = document.getElementById('mermaidWrapper');
+        wrapper.style.transform = `scale(${diagramZoom})`;
+        wrapper.style.transformOrigin = 'top left';
+    });
+
+    document.getElementById('zoomDiagramOut').addEventListener('click', function() {
+        diagramZoom = Math.max(diagramZoom - 0.1, 0.5);
+        const wrapper = document.getElementById('mermaidWrapper');
+        wrapper.style.transform = `scale(${diagramZoom})`;
+        wrapper.style.transformOrigin = 'top left';
+    });
+
+    document.getElementById('downloadDiagram').addEventListener('click', function() {
+        const svg = document.querySelector('#mermaidDiagram svg');
+        if (svg) {
+            const serializer = new XMLSerializer();
+            const svgStr = serializer.serializeToString(svg);
+            const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `workflow-${activeOperation}-${selectedTable || 'table'}.svg`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('💾 Diagram downloaded', 'success');
+        } else {
+            showToast('No diagram to download', 'error');
+        }
+    });
+
+    // Listen for theme changes
+    const themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+        themeToggle.addEventListener('click', function() {
+            setTimeout(() => {
+                const diagram = generateMermaidDiagram(activeOperation, selectedTable);
+                renderMermaid(diagram);
+            }, 200);
+        });
+    }
+
+    // Initialize
+    loadTables();
+});
+</script>
+{% endblock %}

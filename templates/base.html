@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VDBMS Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Mermaid.js for workflow diagrams -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    
+</head>
+<body>
+    <!-- Shinchan Cursor will be injected by JavaScript -->
+    <!-- Animated Background will be injected by JavaScript -->
+    
+    <!-- Original glow cursor -->
+    <div class="cursor-glow" id="cursorGlow"></div>
+    
+    <aside class="sidebar">
+        <a class="brand" href="{{ url_for('main.dashboard') }}">
+            <span class="brand-mark">V</span>
+            <span>VDBMS Studio</span>
+        </a>
+        <nav>
+            <a class="{{ 'active' if active == 'dashboard' }}" href="{{ url_for('main.dashboard') }}">📊 Dashboard</a>
+            <a class="{{ 'active' if active == 'databases' }}" href="{{ url_for('main.databases') }}">🗄️ Databases</a>
+            <a class="{{ 'active' if active == 'tables' }}" href="{{ url_for('main.tables') }}">📋 Tables</a>
+            <a class="{{ 'active' if active == 'relationships' }}" href="{{ url_for('main.relationships') }}">🔗 Relationships</a>
+            <a class="{{ 'active' if active == 'sql' }}" href="{{ url_for('main.sql_console') }}">⚡ SQL Query</a>
+            <a class="{{ 'active' if active == 'ai' }}" href="{{ url_for('main.ai_query') }}">🤖 AI Query Assistant</a>
+            <!-- NEW WORKFLOW LINK -->
+            <a class="{{ 'active' if active == 'workflow' }}" href="{{ url_for('main.workflow') }}">🔄 Workflow</a>
+            <a class="{{ 'active' if active == 'settings' }}" href="{{ url_for('main.settings') }}">⚙️ Settings</a>
+        </nav>
+        <button class="theme-toggle" id="themeToggle" type="button">🌙</button>
+    </aside>
+    
+    <main class="shell">
+        <header class="topbar">
+            <div>
+                <p class="eyebrow">✨ Connected Database</p>
+                <h1>{% block title %}{% endblock %}</h1>
+            </div>
+            <div class="connection-pill">
+                <span class="pulse"></span>
+                <span>{{ database or 'Not connected' }}</span>
+            </div>
+        </header>
+        {% block content %}{% endblock %}
+    </main>
+    
+    <div class="toast-stack" id="toastStack"></div>
+    
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

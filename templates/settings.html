@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<section class="panel settings-panel">
+    <div class="panel-head"><h2>MySQL Connection</h2><span>Session based</span></div>
+    <form id="connectionForm" class="form-grid">
+        <label>Host<input name="host" value="localhost" required></label>
+        <label>Port<input name="port" value="3306" required></label>
+        <label>User<input name="user" value="root" required></label>
+        <label>Password<input name="password" type="password"></label>
+        <label>Database<input name="database" value="{{ database}}"></label>
+        <button class="button primary" type="submit">Connect</button>
+    </form>
+</section>
+<section class="panel"><div class="panel-head"><h2>Preferences</h2></div><label class="toggle-row"><input type="checkbox" id="compactMode"> Compact table rows</label></section>
+<section class="panel settings-panel">
+    <div class="panel-head"><h2>AI Query Provider</h2><span>OpenAI-compatible</span></div>
+    <form id="aiSettingsForm" class="form-grid">
+        <label>Provider
+            <select name="provider">
+                <option value="auto">Auto</option>
+                <option value="grok">Grok</option>
+                <option value="groq">GroqCloud</option>
+                <option value="openai">OpenAI</option>
+            </select>
+        </label>
+        <label>xAI Grok API Key<input name="grokApiKey" type="password" placeholder="xai-..."></label>
+        <label>Grok Base URL<input name="grokBaseUrl" value="https://api.x.ai/v1"></label>
+        <label>Grok Model<input name="grokModel" value="grok-4"></label>
+        <label>GroqCloud API Key<input name="groqApiKey" type="password" placeholder="gsk_..."></label>
+        <label>GroqCloud Base URL<input name="groqBaseUrl" value="https://api.groq.com/openai/v1"></label>
+        <label>GroqCloud Model<input name="groqModel" value="llama-3.3-70b-versatile"></label>
+        <button class="button primary" type="submit">Save AI Settings</button>
+    </form>
+</section>
+{% endblock %}

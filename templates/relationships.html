@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Relationships{% endblock %}
+{% block content %}
+<section class="panel visualizer-toolbar"><h2>Relationship Visualizer</h2><div><button class="button" id="autoArrange" type="button">Auto Arrange</button><button class="button" id="zoomOut" type="button">−</button><button class="button" id="zoomIn" type="button">+</button></div></section>
+<section class="relationship-canvas" id="relationshipCanvas"><svg id="relationshipLines"></svg><div class="relationship-world" id="relationshipWorld"></div></section>
+{% endblock %}

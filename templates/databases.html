@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Databases{% endblock %}
+{% block content %}
+<section class="panel">
+    <div class="panel-head"><h2>Available Databases</h2></div>
+    <form class="database-switcher" id="databaseSwitchForm">
+        <input name="database" value="{{ database or 'swiggyclone' }}" placeholder="Type database name">
+        <button class="button primary" type="submit">Use Database</button>
+    </form>
+    <div class="database-grid">
+    {% if databases %}
+        {% for item in databases %}
+        <button class="database-tile {{ 'selected' if item == database }}" data-database="{{ item }}"><span>{{ item }}</span><small>{{ 'Current workspace' if item == database else 'Select database' }}</small></button>
+        {% endfor %}
+    {% else %}
+        <p class="muted">{{ connection_error or 'No active MySQL connection.' }}</p>
+    {% endif %}
+    </div>
+</section>
+{% endblock %}
